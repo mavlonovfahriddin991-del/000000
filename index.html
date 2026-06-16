@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qiyin Tic-Tac-Toe | Odam vs Bot</title>
+    <style>
+        /* --- Umumiy Stillar (CSS) --- */
+        :root {
+            --bg-color: #1a1a2e;
+            --container-bg: #16213e;
+            --text-color: #e94560;
+            --accent-color: #0f3460;
+            --x-color: #4cc9f0;
+            --o-color: #f72585;
+            --cell-bg: #1a1a2e;
+            --cell-hover: #232342;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: var(--text-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+        }
+
+        .status {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            height: 30px;
+            color: #ccc;
+        }
+
+        .status span {
+            font-weight: bold;
+            color: var(--x-color);
+        }
+
+        /* --- Oynalar Container --- */
+        .game-container {
+            display: flex;
+            gap: 50px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* --- O'yin maydoni --- */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 10px;
+            background-color: var(--accent-color);
+            padding: 10px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .cell {
+            background-color: var(--cell-bg);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .cell:hover:not(.taken) {
+            background-color: var(--cell-hover);
+            transform: scale(0.98);
+        }
+
+        .cell.taken {
+            cursor: default;
+        }
+
+        .cell.x {
+            color: var(--x-color);
+            text-shadow: 0 0 15px var(--x-color);
+        }
+
+        .cell.o {
+            color: var(--o-color);
+            text-shadow: 0 0 15px var(--o-color);
+        }
+
+        /* --- To'g'ri chiziqlar (G'alaba belgisi) --- */
+        .cell.win {
+            background-color: rgba(255, 255, 255, 0.1);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- Boshqaruv paneli --- */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 250px;
+        }
+
+        .score-board {
+            background-color: var(--container-bg);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .score-board h3 {
+            margin-bottom: 15px;
+            color: #888;
+        }
+
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .score-val {
+            font-weight: bold;
+            font-size: 1.3rem;
+        }
+
+        .btn {
+            background-color: var(--text-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background-color: #c0354c;
+        }
+
+        .btn-restart {
+            background-color: var(--x-color);
+            color: #000;
+        }
+        
+        .btn-restart:hover {
+            background-color: #3ab0d6;
+        }
+
+        /* --- Modal (O'yin tugadi) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: var(--container-bg);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 2px solid var(--text-color);
+            transform: translateY(-50px);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+
+        /* Mobil moslashuv */
+        @media (max-width: 600px) {
+            .board {
+                grid-template-columns: repeat(3, 80px);
+                grid-template-rows: repeat(3, 80px);
+            }
+            .game-container {
+                flex-direction: column;
+                gap: 20px;
+            }
+            .controls {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Tic-Tac-Toe</h1>
+        <p class="status" id="statusText">Siz boshlaysiz (<span>X</span>)</p>
+    </header>
+
+    <main class="game-container">
+        <!-- O'yin maydoni -->
+        <div class="board" id="board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <!-- Boshqaruv va Hisob -->
+        <aside class="controls">
+            <div class="score-board">
+                <h3>Hisoblar</h3>
+                <div class="score-item">
+                    <span>Siz (X):</span>
+                    <span class="score-val" id="scoreX" style="color: var(--x-color)">0</span>
+                </div>
+                <div class="score-item">
+                    <span>Bot (O):</span>
+                    <span class="score-val" id="scoreO" style="color: var(--o-color)">0</span>
+                </div>
+                <div class="score-item">
+                    <span>Durrang:</span>
+                    <span class="score-val" id="scoreDraw">0</span>
+                </div>
+            </div>
+
+            <button class="btn btn-restart" id="restartBtn">O'yinni qayta boshlash</button>
+            <button class="btn" onclick="showRules()">Qoidalarni ko'rish</button>
+        </aside>
+    </main>
+
+    <!-- O'yin tugadi oynasi -->
+    <div class="modal-overlay" id="endModal">
+        <div class="modal-content">
+            <h2 class="modal-title" id="modalMessage">Natija</h2>
+            <button class="btn" onclick="restartGame()">Yana o'ynash</button>
+        </div>
+    </div>
+
+    <!-- Qoidalarni ko'rsatish uchun modal (shunchaki sodda tavsif) -->
+    <script>
+        // --- O'yin Mantigi (JavaScript) ---
+
+        const boardElement = document.getElementById('board');
+        const cells = document.querySelectorAll('.cell');
+        const statusText = document.getElementById('statusText');
+        const restartBtn = document.getElementById('restartBtn');
+        const endModal = document.getElementById('endModal');
+        const modalMessage = document.getElementById('modalMessage');
+        
+        const scoreXEl = document.getElementById('scoreX');
+        const scoreOEl = document.getElementById('scoreO');
+        const scoreDrawEl = document.getElementById('scoreDraw');
+
+        let gameState = ["", "", "", "", "", "", "", "", ""];
+        let gameActive = true;
+        let currentPlayer = "X"; // Inson X, Bot O
+        
+        let scores = {
+            X: 0,
+            O: 0,
+            Draw: 0
+        };
+
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Qatorlar
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Ustunlar
+            [0, 4, 8], [2, 4, 6]             // Diagonallar
+        ];
+
+        // O'yinni boshlash
+        function initGame() {
+            cells.forEach(cell => {
+                cell.addEventListener('click', handleCellClick);
+                cell.textContent = "";
+                cell.classList.remove('x', 'o', 'taken', 'win');
+            });
+            restartBtn.addEventListener('click', restartGame);
+            updateStatus();
+        }
+
+        // Katakka bosilganda
+        function handleCellClick(e) {
+            const clickedCell = e.target;
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+            // Agar katak band bo'lsa yoki o'yin tugagan bo'lsa, hech narsa qilmang
+            if (gameState[clickedCellIndex] !== "" || !gameActive || currentPlayer !== "X") {
+                return;
+            }
+
+            // Inson harakati
+            handlePlayerMove(clickedCell, clickedCellIndex);
+            
+            // O'yin davom etayotgan bo'lsa, Bot navbati
+            if (gameActive) {
+                // Bot o'ylash vaqtini berish (sun'iy sekinlik)
+                currentPlayer = "O";
+                updateStatus();
+                setTimeout(makeBotMove, 500); 
+            }
+        }
+
+        function handlePlayerMove(cell, index) {
+            gameState[index] = currentPlayer;
+            cell.textContent = currentPlayer;
+            cell.classList.add(currentPlayer.toLowerCase(), 'taken');
+            
+            checkResult();
+        }
+
+        // --- BOT MANTIQI (Min-Max Algoritmi) ---
+        function makeBotMove() {
+            if (!gameActive) return;
+
+            // 1. Min-max algoritmi orqali eng yaxshi harakatni topish
+            let bestScore = -Infinity;
+            let move;
+            
+            // Qolgan bo'sh joylarni topish
+            for (let i = 0; i < 9; i++) {
+                if (gameState[i] === "") {
+                    gameState[i] = "O";
+                    let score = minimax(gameState, 0, false);
+                    gameState[i] = ""; // Qaytarish (backtrack)
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+
+            // Harakatni amalga oshirish
+            const cell = document.querySelector(`.cell[data-index="${move}"]`);
+            handlePlayerMove(cell, move);
+            
+            if (gameActive) {
+                currentPlayer = "X";
+                updateStatus();
+            }
+        }
+
+        // Min-Max rekursiv funksiyasi
+        let scoresMap = {
+            O: 10,  // Bot yutganda +10
+            X: -10, // Inson yutganda -10
+            Tie: 0  // Durrang 0
+        };
+
+        function minimax(board, depth, isMaximizing) {
+            let result = checkWinnerForMinimax();
+            if (result !== null) {
+                return scoresMap[result];
+            }
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === "") {
+                        board[i] = "O";
+                        let score = minimax(board, depth + 1, false);
+                        board[i] = "";
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === "") {
+                        board[i] = "X";
+                        let score = minimax(board, depth + 1, true);
+                        board[i] = "";
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        // --- Yutuqni tekshirish (Min-max uchun yordamchi) ---
+        function checkWinnerForMinimax() {
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                if (gameState[a] && gameState[a] === gameState[b] && gameState[a] === gameState[c]) {
+                    return gameState[a];
+                }
+            }
+            if (!gameState.includes("")) {
+                return "Tie";
+            }
+            return null;
+        }
+
+        // --- Asosiy o'yin tekshiruvi ---
+        function checkResult() {
+            let roundWon = false;
+            let winningLine = [];
+
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                let valA = gameState[a];
+                let valB = gameState[b];
+                let valC = gameState[c];
+
+                if (valA === '' || valB === '' || valC === '') {
+                    continue;
+                }
+                if (valA === valB && valB === valC) {
+                    roundWon = true;
+                    winningLine = [a, b, c];
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                endGame(false, winningLine);
+                return;
+            }
+
+            if (!gameState.includes("")) {
+                endGame(true, []);
+                return;
+            }
+        }
+
+        function endGame(draw, line) {
+            gameActive = false;
+            
+            if (draw) {
+                statusText.textContent = "Durrang!";
+                modalMessage.textContent = "Durrang!";
+                modalMessage.style.color = "#ccc";
+                scores.Draw++;
+                scoreDrawEl.textContent = scores.Draw;
+            } else {
+                let winner = currentPlayer;
+                statusText.textContent = `${winner} g'alaba qozondi!`;
+                modalMessage.textContent = `${winner} yutdi!`;
+                
+                if (winner === "X") {
+                    scores.X++;
+                    scoreXEl.textContent = scores.X;
+                    modalMessage.style.color = "var(--x-color)";
+                } else {
+                    scores.O++;
+                    scoreOEl.textContent = scores.O;
+                    modalMessage.style.color = "var(--o-color)";
+                }
+
+                // G'alaba chizig'ini belgilash
+                line.forEach(index => {
+                    document.querySelector(`.cell[data-index="${index}"]`).classList.add('win');
+                });
+            }
+
+            // Modalni ko'rsatish
+            setTimeout(() => {
+                endModal.classList.add('active');
+            }, 800);
+        }
+
+        function restartGame() {
+            gameState = ["", "", "", "", "", "", "", "", ""];
+            gameActive = true;
+            currentPlayer = "X";
+            statusText.textContent = "Siz boshlaysiz (X)";
+            
+            endModal.classList.remove('active');
+            
+            cells.forEach(cell => {
+                cell.textContent = "";
+                cell.classList.remove('x', 'o', 'taken', 'win');
+            });
+        }
+
+        function updateStatus() {
+            if (currentPlayer === "X") {
+                statusText.innerHTML = `Sizning navbatingiz (<span style="color:var(--x-color)">X</span>)`;
+            } else {
+                statusText.innerHTML = `Bot o'ylamoqda...`;
+            }
+        }
+        
+        // Qoidalarni ko'rsatish funksiyasi
+        function showRules() {
+            // Alert o'rniga oddiy modaldan foydalanamiz yoki ma'lumotni statusga chiqaramiz
+            statusText.innerHTML = "Qoida: 3 ta belgini qator, ustun yoki diagonalga joylashtiring. Bot yengish uchun juda aqlli!";
+            setTimeout(() => {
+                updateStatus();
+            }, 4000);
+        }
+
+        // O'yinni ishga tushirish
+        initGame();
+
+    </script>
+</body>
+</html>
